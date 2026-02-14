@@ -37,6 +37,7 @@ Use `pgb2 --help` para ver todas as opções.
 - `-b`, `--bucket`: Nome do bucket S3 de destino. **Obrigatório.**
 - `-r`, `--region`: Região S3 (ex: `us-east-1`). **Obrigatório.**
 - `--endpoint-url`: URL de endpoint customizada para armazenamento compatível com S3 (ex: Backblaze, MinIO). **Obrigatório para serviços não-AWS.**
+- `--dump-command`: Comando customizado para o dump (padrão: `pg_dump`). Permite usar wrappers como `docker exec`.
 
 ### Exemplos de Comandos
 
@@ -47,6 +48,20 @@ Use `pgb2 --help` para ver todas as opções.
 
 # Especificando host e usuário, com senha via variável de ambiente
 PGPASSWORD="minha_senha_secreta" ./pgb2 -H meu.host.db -p 5433 -U admin_db -D producao_db -b backups-diarios -r sa-east-1
+```
+
+#### 🐳 Backup usando Docker
+Se o seu PostgreSQL roda dentro de um container Docker, você pode usar a flag `--dump-command` para executar o `pg_dump` de dentro do container.
+
+```bash
+# Neste exemplo, o 'host' pode ser o nome do serviço/container, e a senha é gerenciada pelo Docker
+PGPASSWORD="sua_senha_secreta_aqui" ./pgb2 \
+  --host localhost \
+  --port 5432 \
+  --database meu_db_docker \
+  --bucket meu-bucket-s3 \
+  --region us-east-1 \
+  --dump-command "docker exec meu_container_postgres pg_dump"
 ```
 
 #### ☁️ Backup para Backblaze B2 (compatível com S3)
