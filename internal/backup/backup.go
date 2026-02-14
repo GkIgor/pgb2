@@ -8,7 +8,7 @@ import (
 	"pgb2/internal/storage"
 )
 
-func RunBackup(host, user, password, dbName, port, s3Bucket, s3Region string) error {
+func RunBackup(host, user, password, dbName, port, s3Bucket, s3Region, endpointURL string) error {
 	logutil.InfoLogger.Printf("Iniciando o backup para o banco de dados '%s' no host '%s'...", dbName, host)
 
 	// Cria um diretório temporário para o arquivo de dump
@@ -37,7 +37,7 @@ func RunBackup(host, user, password, dbName, port, s3Bucket, s3Region string) er
 
 	logutil.InfoLogger.Printf("Enviando dump compactado '%s' para o bucket S3 '%s' na região '%s'...", dumpFile, s3Bucket, s3Region)
 
-	err = storage.UploadFile(dumpFile, s3Bucket, s3Region)
+	err = storage.UploadFile(dumpFile, s3Bucket, s3Region, endpointURL) // Adicionado endpointURL
 
 	if err != nil {
 		return fmt.Errorf("falha ao enviar arquivo de dump para o S3: %w", err)

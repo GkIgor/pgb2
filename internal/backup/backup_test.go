@@ -119,82 +119,81 @@ func TestRunBackupSuccess(t *testing.T) {
 			return &s3.PutObjectOutput{}, nil
 		},
 	}
-	storage.S3Client = mockS3Client
-
-	err := RunBackup("host", "user", "password", dbName, "5432", "test-bucket", "us-east-1")
-	if err != nil {
-		t.Fatalf("RunBackup falhou inesperadamente: %v", err)
+		storage.S3Client = mockS3Client
+	
+		err := RunBackup("host", "user", "password", dbName, "5432", "test-bucket", "us-east-1", "")
+		if err != nil {
+			t.Fatalf("RunBackup falhou inesperadamente: %v", err)
+		}
+	
+		// Remove as verificações de limpeza para t.TempDir() já que o test harness lida com isso
+		// e a limpeza do tempDir interno do RunBackup já é tratada pelo seu defer.
 	}
-
-	// Remove as verificações de limpeza para t.TempDir() já que o test harness lida com isso
-	// e a limpeza do tempDir interno do RunBackup já é tratada pelo seu defer.
-}
-
-func TestRunBackupDumpFailure(t *testing.T) {
-	originalDumpExecCommand := dump.ExecCommand
-	originalS3Client := storage.S3Client
-	defer func() {
-		dump.ExecCommand = originalDumpExecCommand
-		storage.S3Client = originalS3Client
-		storage.ResetS3ClientOnce()
-	}()
-
-	// tempDir := t.TempDir() // Removido
-	dbName := "test_db"
-	timestamp := time.Now().Format("20060102150405")
-	expectedS3Key := fmt.Sprintf("%s_%s.sql.gz", dbName, timestamp)
-
-	mockDumpExecCommand(t, expectedS3Key, true) // tempDir não passado aqui
-
-	mockS3Client := &testutil.MockS3Client{
-		PutObjectFunc: func(ctx context.Context, params *s3.PutObjectInput, optFns ...func(*s3.Options)) (*s3.PutObjectOutput, error) {
-			t.Error("storage.UploadFile não deve ser chamado se a geração do dump falhar")
-			return nil, errors.New("não deve ser chamado")
-		},
+	
+	func TestRunBackupDumpFailure(t *testing.T) {
+		originalDumpExecCommand := dump.ExecCommand
+		originalS3Client := storage.S3Client
+		defer func() {
+			dump.ExecCommand = originalDumpExecCommand
+			storage.S3Client = originalS3Client
+			storage.ResetS3ClientOnce()
+		}()
+	
+		// tempDir := t.TempDir() // Removido
+		dbName := "test_db"
+		timestamp := time.Now().Format("20060102150405")
+		expectedS3Key := fmt.Sprintf("%s_%s.sql.gz", dbName, timestamp)
+	
+		mockDumpExecCommand(t, expectedS3Key, true) // tempDir não passado aqui
+	
+		mockS3Client := &testutil.MockS3Client{
+			PutObjectFunc: func(ctx context.Context, params *s3.PutObjectInput, optFns ...func(*s3.Options)) (*s3.PutObjectOutput, error) {
+				t.Error("storage.UploadFile não deve ser chamado se a geração do dump falhar")
+				return nil, errors.New("não deve ser chamado")
+			},
+		}
+		storage.S3Client = mockS3Client
+	
+		err := RunBackup("host", "user", "password", dbName, "5432", "test-bucket", "us-east-1", "")
+		if err == nil {
+			t.Error("Esperava-se que RunBackup falhasse, mas obteve sucesso")
+		}
+		if !strings.Contains(err.Error(), "falha ao gerar dump do banco de dados") {
+			t.Errorf("Esperava que a mensagem de erro contivesse 'falha ao gerar dump do banco de dados', obteve: %v", err)
+		}
+	
+		// Remove as verificações de limpeza para t.TempDir()
 	}
-	storage.S3Client = mockS3Client
-
-	err := RunBackup("host", "user", "password", dbName, "5432", "test-bucket", "us-east-1")
-	if err == nil {
-		t.Error("Esperava-se que RunBackup falhasse, mas obteve sucesso")
-	}
-	if !strings.Contains(err.Error(), "falha ao gerar dump do banco de dados") {
-		t.Errorf("Esperava que a mensagem de erro contivesse 'falha ao gerar dump do banco de dados', obteve: %v", err)
-	}
-
-	// Remove as verificações de limpeza para t.TempDir()
-}
-
-func TestRunBackupUploadFailure(t *testing.T) {
-	originalDumpExecCommand := dump.ExecCommand
-	originalS3Client := storage.S3Client
-	defer func() {
-		dump.ExecCommand = originalDumpExecCommand
-		storage.S3Client = originalS3Client
-		storage.ResetS3ClientOnce()
-	}()
-
-	// tempDir := t.TempDir() // Removido
-	dbName := "test_db"
-	timestamp := time.Now().Format("20060102150405")
-	expectedS3Key := fmt.Sprintf("%s_%s.sql.gz", dbName, timestamp)
-
-	mockDumpExecCommand(t, expectedS3Key, false) // tempDir não passado aqui
-
-	mockS3Client := &testutil.MockS3Client{
-		PutObjectFunc: func(ctx context.Context, params *s3.PutObjectInput, optFns ...func(*s3.Options)) (*s3.PutObjectOutput, error) {
-			return nil, errors.New("erro de upload S3 mock")
-		},
-	}
-	storage.S3Client = mockS3Client
-
-	err := RunBackup("host", "user", "password", dbName, "5432", "test-bucket", "us-east-1")
-	if err == nil {
-		t.Error("Esperava-se que RunBackup falhasse, mas obteve sucesso")
-	}
-	if !strings.Contains(err.Error(), "falha ao enviar arquivo de dump para o S3") {
-		t.Errorf("Esperava que a mensagem de erro contivesse 'falha ao enviar arquivo de dump para o S3', obteve: %v", err)
-	}
-
-	// Remove as verificações de limpeza para t.TempDir()
+	
+	func TestRunBackupUploadFailure(t *testing.T) {
+		originalDumpExecCommand := dump.ExecCommand
+		originalS3Client := storage.S3Client
+		defer func() {
+			dump.ExecCommand = originalDumpExecCommand
+			storage.S3Client = originalS3Client
+			storage.ResetS3ClientOnce()
+		}()
+	
+		// tempDir := t.TempDir() // Removido
+		dbName := "test_db"
+		timestamp := time.Now().Format("20060102150405")
+		expectedS3Key := fmt.Sprintf("%s_%s.sql.gz", dbName, timestamp)
+	
+		mockDumpExecCommand(t, expectedS3Key, false) // tempDir não passado aqui
+	
+		mockS3Client := &testutil.MockS3Client{
+			PutObjectFunc: func(ctx context.Context, params *s3.PutObjectInput, optFns ...func(*s3.Options)) (*s3.PutObjectOutput, error) {
+				return nil, errors.New("erro de upload S3 mock")
+			},
+		}
+		storage.S3Client = mockS3Client
+	
+		err := RunBackup("host", "user", "password", dbName, "5432", "test-bucket", "us-east-1", "")
+		if err == nil {
+			t.Error("Esperava-se que RunBackup falhasse, mas obteve sucesso")
+		}
+		if !strings.Contains(err.Error(), "falha ao enviar arquivo de dump para o S3") {
+			t.Errorf("Esperava que a mensagem de erro contivesse 'falha ao enviar arquivo de dump para o S3', obteve: %v", err)
+		}
+		// Remove as verificações de limpeza para t.TempDir()
 }

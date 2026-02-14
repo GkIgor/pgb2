@@ -30,45 +30,57 @@ export AWS_REGION="SUA_REGIÃO_S3" # Ex: us-east-1
 Use `pgb2 --help` para ver todas as opções.
 
 - `-H`, `--host`: Host do banco de dados PostgreSQL (padrão: `localhost`).
+- `-p`, `--port`: Porta do banco de dados PostgreSQL (padrão: `5432`).
 - `-U`, `--user`: Nome de usuário do PostgreSQL (padrão: `postgres`).
-- `-P`, `--password`: Senha do PostgreSQL. **Recomendado usar a variável de ambiente `PGPASSWORD` para segurança, ou será solicitada interativamente.**
+- `-P`, `--password`: Senha do PostgreSQL. **Recomendado usar a variável de ambiente `PGPASSWORD` para segurança.**
 - `-D`, `--database`: Nome do banco de dados PostgreSQL para backup. **Obrigatório.**
 - `-b`, `--bucket`: Nome do bucket S3 de destino. **Obrigatório.**
 - `-r`, `--region`: Região S3 (ex: `us-east-1`). **Obrigatório.**
+- `--endpoint-url`: URL de endpoint customizada para armazenamento compatível com S3 (ex: Backblaze, MinIO). **Obrigatório para serviços não-AWS.**
 
 ### Exemplos de Comandos
 
 #### 💾 Backup para Amazon S3
 ```bash
 # Usando variáveis de ambiente para AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION e PGPASSWORD
-pgb2 --database minha_aplicacao_db --bucket meu-bucket-s3 --region us-east-1
+./pgb2 --database minha_aplicacao_db --bucket meu-bucket-s3 --region us-east-1
 
 # Especificando host e usuário, com senha via variável de ambiente
-PGPASSWORD="minha_senha_secreta" pgb2 -H meu.host.db -U admin_db -D producao_db -b backups-diarios -r sa-east-1
+PGPASSWORD="minha_senha_secreta" ./pgb2 -H meu.host.db -p 5433 -U admin_db -D producao_db -b backups-diarios -r sa-east-1
 ```
 
 #### ☁️ Backup para Backblaze B2 (compatível com S3)
-Para usar o Backblaze B2, defina as variáveis de ambiente `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` com suas chaves de aplicativo B2 e `AWS_REGION` como o endpoint da sua região B2.
+Para usar o Backblaze B2, você **deve** usar a flag `--endpoint-url` com o "S3 Endpoint" do seu bucket.
 
 ```bash
 # Exemplo para Backblaze B2 (substitua pelos seus dados)
 export AWS_ACCESS_KEY_ID="SEU_B2_KEY_ID"
 export AWS_SECRET_ACCESS_KEY="SEU_B2_APPLICATION_KEY"
-export AWS_REGION="us-west-001" # Ex: us-west-001, eu-central-003, etc.
+export PGPASSWORD="minha_senha_do_db"
 
-PGPASSWORD="minha_senha_do_db" pgb2 -D meu_db -b meu-bucket-b2 -r us-west-001
+# Supondo que seu endpoint B2 seja 's3.us-west-001.backblazeb2.com'
+./pgb2 \
+  --database meu_db \
+  --bucket meu-bucket-b2 \
+  --region us-west-001 \
+  --endpoint-url https://s3.us-west-001.backblazeb2.com
 ```
 
 #### 🚀 Backup para DigitalOcean Spaces (compatível com S3)
-Para usar o DigitalOcean Spaces, defina as variáveis de ambiente `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` com suas chaves de acesso Space e `AWS_REGION` como o endpoint do seu Space.
+A mesma lógica se aplica ao DigitalOcean Spaces. Use a flag `--endpoint-url` com a URL do endpoint do seu Space.
 
 ```bash
 # Exemplo para DigitalOcean Spaces (substitua pelos seus dados)
 export AWS_ACCESS_KEY_ID="SEU_DO_SPACE_KEY"
 export AWS_SECRET_ACCESS_KEY="SEU_DO_SPACE_SECRET"
-export AWS_REGION="nyc3" # Ex: nyc3, fra1, sgp1, etc. (a região do seu Space)
+export PGPASSWORD="minha_senha_do_db"
 
-PGPASSWORD="minha_senha_do_db" pgb2 -D outro_db -b meu-space-name -r nyc3
+# Supondo que seu endpoint do Space seja 'nyc3.digitaloceanspaces.com'
+./pgb2 \
+  --database outro_db \
+  --bucket meu-space-name \
+  --region nyc3 \
+  --endpoint-url https://nyc3.digitaloceanspaces.com
 ```
 
 ## 🛠️ Execução

@@ -8,13 +8,14 @@ import (
 )
 
 var (
-	dbHost     string
-	dbUser     string
-	dbPassword string
-	dbName     string
-	port       string
-	s3Bucket   string
-	s3Region   string
+	dbHost      string
+	dbUser      string
+	dbPassword  string
+	dbName      string
+	port        string
+	s3Bucket    string
+	s3Region    string
+	endpointURL string // Adicionado
 )
 
 var rootCmd = &cobra.Command{
@@ -26,7 +27,7 @@ var rootCmd = &cobra.Command{
 	Run: func(cmd *cobra.Command, args []string) {
 		logutil.InfoLogger.Println("Iniciando o processo de backup pgb2...")
 
-		err := backup.RunBackup(dbHost, dbUser, dbPassword, dbName, port, s3Bucket, s3Region)
+		err := backup.RunBackup(dbHost, dbUser, dbPassword, dbName, port, s3Bucket, s3Region, endpointURL) // Adicionado endpointURL
 
 		if err != nil {
 			logutil.ErrorLogger.Fatalf("O processo de backup falhou: %v", err)
@@ -60,4 +61,7 @@ func init() {
 
 	rootCmd.PersistentFlags().StringVarP(&port, "port", "p", "5432", "Porta do banco de dados PostgreSQL")
 	rootCmd.MarkPersistentFlagRequired("port")
+
+	// Nova flag para endpoint S3 compatível
+	rootCmd.PersistentFlags().StringVar(&endpointURL, "endpoint-url", "", "URL de endpoint customizada para armazenamento compatível com S3 (ex: Backblaze, MinIO)")
 }
