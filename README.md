@@ -39,6 +39,13 @@ Use `pgb2 --help` para ver todas as opções.
 - `--endpoint-url`: URL de endpoint customizada para armazenamento compatível com S3 (ex: Backblaze, MinIO). **Obrigatório para serviços não-AWS.**
 - `--dump-command`: Comando customizado para o dump (padrão: `pg_dump`). Permite usar wrappers como `docker exec`.
 
+> **Nota**:
+Usar --dump-command permite flexibilidade para ambientes onde o `pg_dump` não está diretamente no PATH ou precisa ser executado via containers. Porém, certifique-se de que o comando fornecido aceite os mesmos argumentos de linha de comando que o `pg_dump` padrão espera.
+
+> **Importante**:
+`--dump-command` irá executar o comando fornecido e anexará automaticamente os parâmetros de conexão (`--host`, `--port`, `--username`, etc.) ao final dele. Existe o risco de injeção de comandos se o valor passado para `--dump-command` não for devidamente validado ou se vier de uma fonte não confiável. Use com cautela, isso pode comprometer a segurança do seu sistema e causar danos irreparáveis ao sistema e segurança.
+Como recomendação, remova esse parametro do código-fonte ou binário se você não tiver controle total sobre quem pode executar a ferramenta e faça a compilação do binário por conta própria.
+
 ### Exemplos de Comandos
 
 #### 💾 Backup para Amazon S3
@@ -63,6 +70,9 @@ PGPASSWORD="sua_senha_secreta_aqui" ./pgb2 \
   --region us-east-1 \
   --dump-command "docker exec meu_container_postgres pg_dump"
 ```
+> **Nota**:
+Caso necessário utilizar o pg_dump do container, é necessário exportar a saída do dump para o stdout do host, por exemplo: `--dump-command "docker exec meu_container_postgres pg_dump -U postgres meu_db"`
+
 
 #### ☁️ Backup para Backblaze B2 (compatível com S3)
 Para usar o Backblaze B2, você **deve** usar a flag `--endpoint-url` com o "S3 Endpoint" do seu bucket.
@@ -78,7 +88,7 @@ export PGPASSWORD="minha_senha_do_db"
   --database meu_db \
   --bucket meu-bucket-b2 \
   --region us-west-001 \
-  --endpoint-url https://s3.us-west-001.backblazeb2.com
+  --endpoint-url https://s3.us-east-005.backblazeb2.com
 ```
 
 #### 🚀 Backup para DigitalOcean Spaces (compatível com S3)
@@ -105,8 +115,10 @@ Para construir e testar o projeto:
 - **Build**:
   ```bash
   cd pgb2 # Navegue até a raiz do projeto pgb2
-  go build -o pgb2 .
+  go build -o build/pgb2 .
   ```
+  Ou compile direto para Linux com `make build`.
+
   Isso criará um executável `pgb2` no diretório raiz do projeto.
 
 - **Testes**:
@@ -114,6 +126,8 @@ Para construir e testar o projeto:
   cd pgb2 # Navegue até a raiz do projeto pgb2
   go test ./...
   ```
+  Ou execute com `make test`.
+
   Executa todos os testes unitários e de integração (se configurados).
 
 - **Lint**:
@@ -125,6 +139,8 @@ Para construir e testar o projeto:
   golangci-lint run ./...
   go vet ./...
   ```
+  Ou execute com `make lint`.
+
   Verifica o código quanto a erros e adere a padrões de estilo.
 
 ## 🤝 Contribuição
@@ -147,6 +163,7 @@ pgb2/
 │
 ├── internal/
 │   ├── backup/         # Lógica principal de orquestração de backup
+│   ├── compress/       # Lógica para compressão de arquivos (Gzip)
 │   ├── dump/           # Funções para gerar dumps PostgreSQL (pg_dump)
 │   ├── storage/        # Funções para interagir com armazenamento (S3, compatíveis)
 │   ├── logutil/        # Utilitários de logging
@@ -158,11 +175,7 @@ pgb2/
 └── README.md           # Este arquivo de documentação
 ```
 
-## 📜 Licença
-
-[Inserir informações da licença aqui, por exemplo, "Distribuído sob a licença MIT. Consulte `LICENSE` para mais informações."].
-
 ## ✉️ Contato
 
-- **Email**: [seu-email@exemplo.com]
-- **Repositório**: [URL do repositório, ex: `https://github.com/seu-usuario/pgb2`]
+- **Email**: [development.igorf0660@gmail.com]
+- **Repositório**: https://github.com/GkIgor/pgb2
