@@ -3,7 +3,7 @@ package backup
 import (
 	"fmt"
 	"os"
-	"pgb2/compress"
+	"pgb2/internal/compress"
 	"pgb2/internal/dump"
 	"pgb2/internal/logutil"
 	"pgb2/internal/storage"
