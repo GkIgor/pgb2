@@ -24,30 +24,22 @@ func initS3Client(region, endpointURL string) error {
 	var err error
 
 	Once.Do(func() {
-		var cfg aws.Config
-		var configErr error
-
-		if endpointURL != "" {
-			// Para endpoints compatíveis com S3 (MinIO, Backblaze, etc.)
-			resolver := aws.EndpointResolverWithOptionsFunc(func(service, region string, options ...interface{}) (aws.Endpoint, error) {
-				return aws.Endpoint{
-					PartitionID:   "aws",
-					URL:             endpointURL,
-					SigningRegion: region,
-				}, nil
-			})
-			cfg, configErr = config.LoadDefaultConfig(context.TODO(), config.WithRegion(region), config.WithEndpointResolverWithOptions(resolver))
-		} else {
-			// Para AWS S3 padrão
-			cfg, configErr = config.LoadDefaultConfig(context.TODO(), config.WithRegion(region))
-		}
+		cfg, configErr := config.LoadDefaultConfig(context.TODO(), config.WithRegion(region))
 
 		if configErr != nil {
-			err = fmt.Errorf("falha ao carregar a configuração do AWS SDK: %w", configErr)
+			err = fmt.Errorf("falha ao carregar a configuração padrão do AWS SDK: %w", configErr)
 			return
 		}
 
-		S3Client = s3.NewFromConfig(cfg)
+		s3Options := []func(*s3.Options){}
+
+		if endpointURL != "" {
+			s3Options = append(s3Options, func(o *s3.Options) {
+				o.BaseEndpoint = aws.String(endpointURL) // Campo correto para endpoint customizado
+				// o.UsePathStyle = aws.Bool(true) // Pode ser necessário para alguns S3-compatíveis
+			})
+		}
+		S3Client = s3.NewFromConfig(cfg, s3Options...)
 	})
 
 	return err
@@ -70,11 +62,9 @@ func UploadFile(filePath, bucketName, region, endpointURL string) error {
 	}
 
 	file, err := os.Open(filePath)
-
 	if err != nil {
 		return fmt.Errorf("falha ao abrir o arquivo '%s': %w", filePath, err)
 	}
-
 	defer file.Close()
 
 	_, fileName := filepath.Split(filePath)

@@ -15,7 +15,8 @@ var (
 	port        string
 	s3Bucket    string
 	s3Region    string
-	endpointURL string // Adicionado
+	endpointURL string
+	dumpCommand string // Adicionado
 )
 
 var rootCmd = &cobra.Command{
@@ -27,7 +28,7 @@ var rootCmd = &cobra.Command{
 	Run: func(cmd *cobra.Command, args []string) {
 		logutil.InfoLogger.Println("Iniciando o processo de backup pgb2...")
 
-		err := backup.RunBackup(dbHost, dbUser, dbPassword, dbName, port, s3Bucket, s3Region, endpointURL) // Adicionado endpointURL
+		err := backup.RunBackup(dbHost, dbUser, dbPassword, dbName, port, s3Bucket, s3Region, endpointURL, dumpCommand) // Adicionado dumpCommand
 
 		if err != nil {
 			logutil.ErrorLogger.Fatalf("O processo de backup falhou: %v", err)
@@ -45,23 +46,30 @@ func Execute() {
 
 func init() {
 	rootCmd.PersistentFlags().StringVarP(&dbHost, "host", "H", "localhost", "Host do banco de dados PostgreSQL")
-
 	rootCmd.PersistentFlags().StringVarP(&dbUser, "user", "U", "postgres", "Nome de usuário do PostgreSQL")
-
 	rootCmd.PersistentFlags().StringVarP(&dbPassword, "password", "P", "", "Senha do PostgreSQL")
 
 	rootCmd.PersistentFlags().StringVarP(&dbName, "database", "D", "", "Nome do banco de dados PostgreSQL para backup")
-	rootCmd.MarkPersistentFlagRequired("database")
+	if err := rootCmd.MarkPersistentFlagRequired("database"); err != nil {
+		logutil.ErrorLogger.Fatalf("Erro ao marcar flag 'database' como obrigatória: %v", err)
+	}
 
 	rootCmd.PersistentFlags().StringVarP(&s3Bucket, "bucket", "b", "", "Nome do bucket S3")
-	rootCmd.MarkPersistentFlagRequired("bucket")
+	if err := rootCmd.MarkPersistentFlagRequired("bucket"); err != nil {
+		logutil.ErrorLogger.Fatalf("Erro ao marcar flag 'bucket' como obrigatória: %v", err)
+	}
 
 	rootCmd.PersistentFlags().StringVarP(&s3Region, "region", "r", "", "Região S3")
-	rootCmd.MarkPersistentFlagRequired("region")
+	if err := rootCmd.MarkPersistentFlagRequired("region"); err != nil {
+		logutil.ErrorLogger.Fatalf("Erro ao marcar flag 'region' como obrigatória: %v", err)
+	}
 
 	rootCmd.PersistentFlags().StringVarP(&port, "port", "p", "5432", "Porta do banco de dados PostgreSQL")
-	rootCmd.MarkPersistentFlagRequired("port")
+	if err := rootCmd.MarkPersistentFlagRequired("port"); err != nil {
+		logutil.ErrorLogger.Fatalf("Erro ao marcar flag 'port' como obrigatória: %v", err)
+	}
 
-	// Nova flag para endpoint S3 compatível
 	rootCmd.PersistentFlags().StringVar(&endpointURL, "endpoint-url", "", "URL de endpoint customizada para armazenamento compatível com S3 (ex: Backblaze, MinIO)")
+
+	rootCmd.PersistentFlags().StringVar(&dumpCommand, "dump-command", "pg_dump", "Comando customizado para o dump (ex: 'docker exec postgres pg_dump')")
 }
