@@ -13,7 +13,8 @@ all: build
 # Compila a aplicação para ser executada em uma VPS DigitalOcean (Linux AMD64)
 build:
 	@echo "Construindo $(BINARY_NAME) para $(GOOS_TARGET)/$(GOARCH_TARGET)..."
-	GOOS=$(GOOS_TARGET) GOARCH=$(GOARCH_TARGET) go build -o $(BINARY_NAME) .
+	mkdir -p build
+	GOOS=$(GOOS_TARGET) GOARCH=$(GOARCH_TARGET) go build -o build/$(BINARY_NAME) .
 	@echo "Construção concluída. Executável: $(BINARY_NAME)"
 
 # Executa todos os testes unitários
